@@ -1,5 +1,5 @@
 const { deviceWiseBackwallStatusMsg, districtMsg, am_assistant_msg, ae_msg, tl_msg, allCombinedSystemsNationalMsg, combinedSingleSystemsNationalMsg } = require('../utils/whatsappMsgTempUtils.js');
-const { delay, nameHelper, numberHelper, numbersHelper, areAllZonesZero, naValueHelper, isNaValueFoundHelper, spaceCheckerHelper, conditionCheckerHelper } = require('../utils/helpers.js');
+const { delay, nameHelper, numberHelper, numbersHelper, fullNameHelper, contactsHelper, areAllZonesZero, naValueHelper, isNaValueFoundHelper, spaceCheckerHelper, conditionCheckerHelper } = require('../utils/helpers.js');
 const { saveDataToExcel } = require('../utils/saveExcelUtils.js');
 const {
   createIbcNationalMessage,
@@ -478,11 +478,11 @@ async function sendMessage() {
             x['Store Name'] = nameHelper(filterData['Store Name']);
             x['Store Number'] = numberHelper(x['Phone Number']);
             x['Branch'] = naValueHelper(filterData['Branch']);
-            x['TL Name'] = nameHelper(filterData['TL Name']);
+            x['TL Name'] = fullNameHelper(filterData['TL Name']);
             x['TL Mobile No'] = filterData['TL Mobile No']; // Store raw value for numbersHelper
-            x['AE Name'] = nameHelper(filterData['AE Name']);
+            x['AE Name'] = fullNameHelper(filterData['AE Name']);
             x['AE Mobile No'] = filterData['AE Mobile No']; // Store raw value for numbersHelper
-            x['AE 2 Name'] = nameHelper(filterData['AE 2 Name']);
+            x['AE 2 Name'] = fullNameHelper(filterData['AE 2 Name']);
             x['AE 2 Mobile No'] = filterData['AE 2 Mobile No']; // Store raw value for numbersHelper
 
             temp.push(x)
@@ -596,11 +596,11 @@ async function sendMessage() {
           AEDevice[x['AE Name']]['Active Count'] = 0
           AEDevice[x['AE Name']]['InActive Count'] = 0
 
-          AEDevice[x['AE Name']]['AM Name'] = nameHelper(x['AM Name'])
+          AEDevice[x['AE Name']]['AM Name'] = fullNameHelper(x['AM Name'])
           AEDevice[x['AE Name']]['AM Mobile No'] = x['AM Mobile No'] // Store raw value for numbersHelper
-          AEDevice[x['AE Name']]['Assistant Name'] = nameHelper(x['Assistant Name'])
+          AEDevice[x['AE Name']]['Assistant Name'] = fullNameHelper(x['Assistant Name'])
           AEDevice[x['AE Name']]['Assistant Mobile No'] = x['Assistant Mobile No'] // Store raw value for numbersHelper
-          AEDevice[x['AE Name']]['Assistant 2 Name'] = nameHelper(x['Assistant 2 Name'])
+          AEDevice[x['AE Name']]['Assistant 2 Name'] = fullNameHelper(x['Assistant 2 Name'])
           AEDevice[x['AE Name']]['Assistant 2 Mobile No'] = x['Assistant 2 Mobile No'] // Store raw value for numbersHelper
 
           AEDevice[x['Total Devices']] = []
@@ -1064,11 +1064,10 @@ async function sendMessage() {
 
       // Ae Logic
       if (isNaValueFoundHelper(x['AE Name']) && x['AE Mobile No']) {
-        const aeNumbers = numbersHelper(x['AE Mobile No']);
         const tlNumbers = numbersHelper(x['TL Mobile No']);
         const firstTlNum = tlNumbers.length > 0 ? tlNumbers[0] : (numberHelper(x['TL Mobile No']) !== 'NA' ? numberHelper(x['TL Mobile No']) : 'NA');
         
-        for (const aeNum of aeNumbers) {
+        for (const { name: aeContactName, number: aeNum } of contactsHelper(x['AE Name'], x['AE Mobile No'])) {
           let messageBodyAE = `Hi ! Backwall is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nTL Number: ${firstTlNum}\nStore Number: ${x['Store Number']}`;
           // console.log("\n")
           // console.log(messageBodyAE)
@@ -1077,10 +1076,10 @@ async function sendMessage() {
             "phoneNum": `+91${aeNum}`,
             "storeName": x['Store Name'],
             "dhanushId": 'NA',
-            "tlName": x['TL Name'],
+            "tlName": nameHelper(x['TL Name']),
             "tlNum": firstTlNum,
             "storeNum": x['Store Number'],
-            "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['AE Name'])}&number=${aeNum}&dhanushid=NA&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=ibcBackwall`
+            "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(aeContactName)}&number=${aeNum}&dhanushid=NA&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=ibcBackwall`
           }
 
           if (isMessageSent) {
@@ -1094,11 +1093,10 @@ async function sendMessage() {
 
       // Ae 2 Logic
       if (isNaValueFoundHelper(x['AE 2 Name']) && x['AE 2 Mobile No']) {
-        const ae2Numbers = numbersHelper(x['AE 2 Mobile No']);
         const tlNumbers = numbersHelper(x['TL Mobile No']);
         const firstTlNum = tlNumbers.length > 0 ? tlNumbers[0] : (numberHelper(x['TL Mobile No']) !== 'NA' ? numberHelper(x['TL Mobile No']) : 'NA');
         
-        for (const ae2Num of ae2Numbers) {
+        for (const { name: ae2ContactName, number: ae2Num } of contactsHelper(x['AE 2 Name'], x['AE 2 Mobile No'])) {
           let messageBodyAE2 = `Hi ! Backwall is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nTL Number: ${firstTlNum}\nStore Number: ${x['Store Number']}`;
           // console.log("\n")
           // console.log(messageBodyAE2)
@@ -1107,10 +1105,10 @@ async function sendMessage() {
             "phoneNum": `+91${ae2Num}`,
             "storeName": x['Store Name'],
             "dhanushId": 'NA',
-            "tlName": x['TL Name'],
+            "tlName": nameHelper(x['TL Name']),
             "tlNum": firstTlNum,
             "storeNum": x['Store Number'],
-            "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['AE 2 Name'])}&number=${ae2Num}&dhanushid=NA&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=ibcBackwall`
+            "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(ae2ContactName)}&number=${ae2Num}&dhanushid=NA&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=ibcBackwall`
           }
 
           if (isMessageSent) {
@@ -1126,7 +1124,7 @@ async function sendMessage() {
       if (isNaValueFoundHelper(x['TL Name']) && x['TL Mobile No']) {
         const tlNumbers = numbersHelper(x['TL Mobile No']);
         
-        for (const tlNum of tlNumbers) {
+        for (const { name: tlContactName, number: tlNum } of contactsHelper(x['TL Name'], x['TL Mobile No'])) {
           let messageBodyTL = `Hi ! Backwall is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nStore Number: ${x['Store Number']}`;
           // console.log("\n")
           // console.log(messageBodyTL)
@@ -1136,7 +1134,7 @@ async function sendMessage() {
             "storeName": x['Store Name'],
             "dhanushId": 'NA',
             "storeNum": x['Store Number'],
-            "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['TL Name'])}&number=${tlNum}&dhanushid=NA&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=ibcBackwall`
+            "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(tlContactName)}&number=${tlNum}&dhanushid=NA&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=ibcBackwall`
           }
 
           if (isMessageSent) {

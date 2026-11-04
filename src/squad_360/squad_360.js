@@ -1,5 +1,5 @@
 const { nationalMsg, districtMsg, am_assistant_msg, ae_msg_squad_360, tl_msg_squad_360 } = require('../utils/whatsappMsgTempUtils');
-const { delay, areAllZonesZero, nameHelper, numberHelper, numbersHelper, conditionCheckerHelper, naValueHelper, isNaValueFoundHelper, spaceCheckerHelper } = require('../utils/helpers');
+const { delay, areAllZonesZero, nameHelper, numberHelper, numbersHelper, fullNameHelper, contactsHelper, conditionCheckerHelper, naValueHelper, isNaValueFoundHelper, spaceCheckerHelper } = require('../utils/helpers');
 const { saveDataToExcel } = require('../utils/saveExcelUtils');
 const { google } = require('googleapis');
 const moment = require('moment-timezone');
@@ -168,28 +168,28 @@ const renameAllKeyNames = async (data, squadGoogleSheetData = []) => {
 
         if (sheetMatch) {
             // Matched - use TL/AE/AM/Assistant contact data from the Google Sheet
-            x['TL Name'] = nameHelper(sheetMatch['TL Name']);
+            x['TL Name'] = fullNameHelper(sheetMatch['TL Name']);
             x['TL Mobile No'] = sheetMatch['TL Mobile No']; // Store raw value for numbersHelper
-            x['AE Name'] = nameHelper(sheetMatch['AE Name']);
+            x['AE Name'] = fullNameHelper(sheetMatch['AE Name']);
             x['AE Mobile No'] = sheetMatch['AE Mobile No']; // Store raw value for numbersHelper
-            x['AM Name'] = nameHelper(sheetMatch['AM Name']);
+            x['AM Name'] = fullNameHelper(sheetMatch['AM Name']);
             x['AM Mobile No'] = sheetMatch['AM Mobile No']; // Store raw value for numbersHelper
-            x['Assistant Name'] = nameHelper(sheetMatch['Assistant Name']);
+            x['Assistant Name'] = fullNameHelper(sheetMatch['Assistant Name']);
             x['Assistant Mobile No'] = sheetMatch['Assistant Mobile No']; // Store raw value for numbersHelper
         } else {
             // Not matched - fall back to the previous logic sourced from the Squad360 API data
-            x['TL Name'] = nameHelper(filterData.teamLeadName);
+            x['TL Name'] = fullNameHelper(filterData.teamLeadName);
             x['TL Mobile No'] = filterData.teamLeadContactNumber; // Store raw value for numbersHelper
-            x['AE Name'] = nameHelper(filterData.areaExecutiveName);
+            x['AE Name'] = fullNameHelper(filterData.areaExecutiveName);
             x['AE Mobile No'] = filterData.areaExecutiveContactNumber; // Store raw value for numbersHelper
-            x['AM Name'] = nameHelper(filterData.areaManagerName);
+            x['AM Name'] = fullNameHelper(filterData.areaManagerName);
             x['AM Mobile No'] = filterData.areaManagerContactNumber; // Store raw value for numbersHelper
 
             // Find matching assistant from listOfAssistant
             const branch = naValueHelper(filterData.branch?.trim());
             const assistant = listOfAssistant.find(a => a.Branch === branch);
 
-            x['Assistant Name'] = assistant ? nameHelper(assistant['Assistant Name']) : "";
+            x['Assistant Name'] = assistant ? fullNameHelper(assistant['Assistant Name']) : "";
             x['Assistant Mobile No'] = assistant ? assistant['Assistant Mobile No'] : ""; // Store raw value for numbersHelper
         }
 
@@ -356,8 +356,8 @@ const startMessages = async (data) => {
     let allBranches = getAllBranch();
 
     data.forEach(x => {
-        const aeName = nameHelper(x['AE Name']);
-        const assistant1 = nameHelper(x['Assistant Name']);
+        const aeName = fullNameHelper(x['AE Name']);
+        const assistant1 = fullNameHelper(x['Assistant Name']);
         const assistant1Mobile = x['Assistant Mobile No']; // Store raw value for numbersHelper
         const branch = x['Branch'];
 
@@ -383,9 +383,9 @@ const startMessages = async (data) => {
                 'Store Name': nameHelper(x['Store Name']),
                 'Store Number': numberHelper(x['Store Number']),
                 'Branch': naValueHelper(x['Branch']),
-                'TL Name': nameHelper(x['TL Name']),
+                'TL Name': fullNameHelper(x['TL Name']),
                 'TL Mobile No': x['TL Mobile No'], // Store raw value for numbersHelper
-                'AE Name': nameHelper(x['AE Name']),
+                'AE Name': fullNameHelper(x['AE Name']),
                 'AE Mobile No': x['AE Mobile No'] // Store raw value for numbersHelper
             });
         }
@@ -399,7 +399,7 @@ const startMessages = async (data) => {
                 'Active Count': 0,
                 'InActive Count': 0,
                 'AM': {
-                    'Name': nameHelper(x['AM Name']),
+                    'Name': fullNameHelper(x['AM Name']),
                     'Mobile No': x['AM Mobile No'] // Store raw value for numbersHelper
                 },
                 'Assistants': {}
@@ -615,11 +615,10 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
 
         // Ae Logic
         if (isNaValueFoundHelper(x['AE Name']) && x['AE Mobile No']) {
-            const aeNumbers = numbersHelper(x['AE Mobile No']);
             const tlNumbers = numbersHelper(x['TL Mobile No']);
             const firstTlNum = tlNumbers.length > 0 ? tlNumbers[0] : (numberHelper(x['TL Mobile No']) !== 'NA' ? numberHelper(x['TL Mobile No']) : 'NA');
 
-            for (const aeNum of aeNumbers) {
+            for (const { name: aeContactName, number: aeNum } of contactsHelper(x['AE Name'], x['AE Mobile No'])) {
                 let messageBodyAE = `Hi ! SQUAD-360 is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nTL Number: ${firstTlNum}\nStore Number: ${x['Store Number']}`;
                 // console.log(`${aeNum}`, "\n")
                 // console.log(messageBodyAE)
@@ -628,10 +627,10 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
                     "phoneNum": `+91${aeNum}`,
                     "storeName": x['Store Name'],
                     "dhanushId": x['Dhanush Id'] ? x['Dhanush Id'] : 'NA',
-                    "tlName": x['TL Name'],
+                    "tlName": nameHelper(x['TL Name']),
                     "tlNum": firstTlNum,
                     "storeNum": x['Store Number'],
-                    "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['AE Name'])}&number=${aeNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=squad360`
+                    "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(aeContactName)}&number=${aeNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=squad360`
                 }
 
                 if (isMessageSent) {
@@ -647,7 +646,7 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
         if (isNaValueFoundHelper(x['TL Name']) && x['TL Mobile No']) {
             const tlNumbers = numbersHelper(x['TL Mobile No']);
 
-            for (const tlNum of tlNumbers) {
+            for (const { name: tlContactName, number: tlNum } of contactsHelper(x['TL Name'], x['TL Mobile No'])) {
                 let messageBodyTL = `Hi ! SQUAD-360 is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nStore Number: ${x['Store Number']}`;
                 // console.log(`${tlNum}`, "\n")
                 // console.log(messageBodyTL)
@@ -658,7 +657,7 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
                     "deviceId": x['Device ID'],
                     "dhanushId": x['Dhanush Id'] ? x['Dhanush Id'] : 'NA',
                     "storeNum": x['Store Number'],
-                    "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['TL Name'])}&number=${tlNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=squad360`
+                    "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(tlContactName)}&number=${tlNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=squad360`
                 }
 
                 if (isMessageSent) {

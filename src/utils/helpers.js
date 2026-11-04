@@ -57,6 +57,42 @@ function numbersHelper(x) {
     return numbers;
 }
 
+function namesHelper(x) {
+    // Handles single name (e.g., "Pavankumar B") and multiple names (e.g., "Pavankumar B/Shashank Jain/Harsheeta Jha")
+    if (!x || x.toString().trim().length === 0) {
+        return [];
+    }
+    return x.toString().split('/').map(name => name.trim().toUpperCase()).filter(name => name.length > 0 && name !== 'NA');
+}
+
+function fullNameHelper(x) {
+    // Keeps every person in a "/" separated name cell, normalised as "NAME 1 / NAME 2 / NAME 3"
+    const names = namesHelper(x);
+    return names.length > 0 ? names.join(' / ') : 'NA';
+}
+
+function contactsHelper(rawNames, rawNumbers) {
+    // Pairs names with numbers by position:
+    //   "Pavankumar B/Shashank Jain/Harsheeta Jha" + "9xxxxxxxxx/8xxxxxxxxx/7xxxxxxxxx"
+    //   -> [{ name: 'PAVANKUMAR B', number: '9xxxxxxxxx' }, { name: 'SHASHANK JAIN', ... }, ...]
+    // If there are fewer names than numbers, the extra numbers fall back to the first name.
+    const names = namesHelper(rawNames);
+    const contacts = [];
+    if (!rawNumbers || rawNumbers.toString().trim().length === 0) {
+        return contacts;
+    }
+
+    rawNumbers.toString().split('/').forEach((part, index) => {
+        const cleaned = part.trim().replace(/[.\s]/g, '');
+        if (cleaned.length < 10) return;
+        const number = cleaned.substring(0, 10);
+        if (contacts.some(c => c.number === number)) return;
+        contacts.push({ name: names[index] || names[0] || 'NA', number });
+    });
+
+    return contacts;
+}
+
 function conditionCheckerHelper(x) {
     if (nameHelper(x['AM Name']) && numberHelper(x['AM Mobile No']) && nameHelper(x['Assistant Name']) && numberHelper(x['Assistant Mobile No'])) {
         return true;
@@ -74,4 +110,4 @@ function areAllZonesZero(zone) {
     );
 }
 
-module.exports = { delay, naValueHelper, isNaValueFoundHelper, spaceCheckerHelper, nameHelper, numberHelper, numbersHelper, conditionCheckerHelper, areAllZonesZero };
+module.exports = { delay, naValueHelper, isNaValueFoundHelper, spaceCheckerHelper, nameHelper, numberHelper, numbersHelper, namesHelper, fullNameHelper, contactsHelper, conditionCheckerHelper, areAllZonesZero };

@@ -1,5 +1,5 @@
 const { nationalMsg, districtMsg, am_assistant_msg, ae_msg, tl_msg } = require('../utils/whatsappMsgTempUtils');
-const { delay, nameHelper, numberHelper, numbersHelper, areAllZonesZero, conditionCheckerHelper, naValueHelper, spaceCheckerHelper, isNaValueFoundHelper } = require('../utils/helpers.js');
+const { delay, nameHelper, numberHelper, numbersHelper, fullNameHelper, contactsHelper, areAllZonesZero, conditionCheckerHelper, naValueHelper, spaceCheckerHelper, isNaValueFoundHelper } = require('../utils/helpers.js');
 const { google } = require('googleapis');
 const { Pool } = require('pg');
 const path = require('path');
@@ -117,15 +117,15 @@ async function sendMessage() {
                     x['Device ID'] = filterData['Device ID'];
                     x['Store Name'] = naValueHelper(filterData['Store Name']);
                     x['Branch'] = naValueHelper(filterData['Branch']);
-                    x['TL Name'] = nameHelper(filterData['TL Name']);
+                    x['TL Name'] = fullNameHelper(filterData['TL Name']);
                     x['TL Mobile No'] = filterData['TL Mobile No']; // Store raw value for numbersHelper
-                    x['AE Name'] = nameHelper(filterData['AE Name']);
+                    x['AE Name'] = fullNameHelper(filterData['AE Name']);
                     x['AE Mobile No'] = filterData['AE Mobile No']; // Store raw value for numbersHelper
-                    x['AM Name'] = nameHelper(filterData['AM Name']);
+                    x['AM Name'] = fullNameHelper(filterData['AM Name']);
                     x['AM Mobile No'] = filterData['AM Mobile No']; // Store raw value for numbersHelper
-                    x['Assistant Name'] = nameHelper(filterData['Assistant Name']);
+                    x['Assistant Name'] = fullNameHelper(filterData['Assistant Name']);
                     x['Assistant Mobile No'] = filterData['Assistant Mobile No']; // Store raw value for numbersHelper
-                    x['Assistant 2 Name'] = nameHelper(filterData['Assistant 2 Name']);
+                    x['Assistant 2 Name'] = fullNameHelper(filterData['Assistant 2 Name']);
                     x['Assistant 2 Mobile No'] = filterData['Assistant 2 Mobile No']; // Store raw value for numbersHelper
                 }
                 if (filterData && (args === "getMatchedDevices")) {
@@ -265,11 +265,11 @@ async function sendMessage() {
                     AEDevice[x['AE Name']]['Active Count'] = 0
                     AEDevice[x['AE Name']]['InActive Count'] = 0
 
-                    AEDevice[x['AE Name']]['AM Name'] = nameHelper(x['AM Name'])
+                    AEDevice[x['AE Name']]['AM Name'] = fullNameHelper(x['AM Name'])
                     AEDevice[x['AE Name']]['AM Mobile No'] = x['AM Mobile No'] // Store raw value for numbersHelper
-                    AEDevice[x['AE Name']]['Assistant Name'] = nameHelper(x['Assistant Name'])
+                    AEDevice[x['AE Name']]['Assistant Name'] = fullNameHelper(x['Assistant Name'])
                     AEDevice[x['AE Name']]['Assistant Mobile No'] = x['Assistant Mobile No'] // Store raw value for numbersHelper
-                    AEDevice[x['AE Name']]['Assistant 2 Name'] = nameHelper(x['Assistant 2 Name'])
+                    AEDevice[x['AE Name']]['Assistant 2 Name'] = fullNameHelper(x['Assistant 2 Name'])
                     AEDevice[x['AE Name']]['Assistant 2 Mobile No'] = x['Assistant 2 Mobile No'] // Store raw value for numbersHelper
 
                     AEDevice[x['Total Devices']] = []
@@ -283,11 +283,11 @@ async function sendMessage() {
                     'Store Name': naValueHelper(x['Store Name']),
                     'Store Number': naValueHelper(x['so_contact']),
                     'Branch': naValueHelper(x['Branch']),
-                    'TL Name': nameHelper(x['TL Name']),
+                    'TL Name': fullNameHelper(x['TL Name']),
                     'TL Mobile No': x['TL Mobile No'], // Store raw value for numbersHelper
-                    'AE Name': nameHelper(x['AE Name']),
+                    'AE Name': fullNameHelper(x['AE Name']),
                     'AE Mobile No': x['AE Mobile No'], // Store raw value for numbersHelper
-                    'AE 2 Name': nameHelper(x['AE 2 Name']),
+                    'AE 2 Name': fullNameHelper(x['AE 2 Name']),
                     'AE 2 Mobile No': x['AE 2 Mobile No'], // Store raw value for numbersHelper
                 })
             }
@@ -535,11 +535,10 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
 
             // Ae Logic
             if (isNaValueFoundHelper(x['AE Name']) && x['AE Mobile No']) {
-                const aeNumbers = numbersHelper(x['AE Mobile No']);
                 const tlNumbers = numbersHelper(x['TL Mobile No']);
                 const firstTlNum = tlNumbers.length > 0 ? tlNumbers[0] : (numberHelper(x['TL Mobile No']) !== 'NA' ? numberHelper(x['TL Mobile No']) : 'NA');
                 
-                for (const aeNum of aeNumbers) {
+                for (const { name: aeContactName, number: aeNum } of contactsHelper(x['AE Name'], x['AE Mobile No'])) {
                     let messageBodyAE = `Hi ! Tablet is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nTL Number: ${firstTlNum}\nStore Number: ${x['Store Number']}`;
                     // console.log(`${aeNum}`, "\n")
                     // console.log(messageBodyAE)
@@ -548,10 +547,10 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
                         "phoneNum": `+91${aeNum}`,
                         "storeName": x['Store Name'],
                         "dhanushId": x['Dhanush Id'] ? x['Dhanush Id'] : 'NA',
-                        "tlName": x['TL Name'],
+                        "tlName": nameHelper(x['TL Name']),
                         "tlNum": firstTlNum,
                         "storeNum": x['Store Number'],
-                        "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['AE Name'])}&number=${aeNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=tab`
+                        "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(aeContactName)}&number=${aeNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=tab`
                     }
 
                     if (isMessageSent) {
@@ -565,11 +564,10 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
 
             // Ae 2 Logic
             if (isNaValueFoundHelper(x['AE 2 Name']) && x['AE 2 Mobile No']) {
-                const ae2Numbers = numbersHelper(x['AE 2 Mobile No']);
                 const tlNumbers = numbersHelper(x['TL Mobile No']);
                 const firstTlNum = tlNumbers.length > 0 ? tlNumbers[0] : (numberHelper(x['TL Mobile No']) !== 'NA' ? numberHelper(x['TL Mobile No']) : 'NA');
                 
-                for (const ae2Num of ae2Numbers) {
+                for (const { name: ae2ContactName, number: ae2Num } of contactsHelper(x['AE 2 Name'], x['AE 2 Mobile No'])) {
                     let messageBodyAE2 = `Hi ! Tablet is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nTL Number: ${firstTlNum}\nStore Number: ${x['Store Number']}`;
                     // console.log(`${ae2Num}`, "\n")
                     // console.log(messageBodyAE2)
@@ -578,10 +576,10 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
                         "phoneNum": `+91${ae2Num}`,
                         "storeName": x['Store Name'],
                         "dhanushId": x['Dhanush Id'] ? x['Dhanush Id'] : 'NA',
-                        "tlName": x['TL Name'],
+                        "tlName": nameHelper(x['TL Name']),
                         "tlNum": firstTlNum,
                         "storeNum": x['Store Number'],
-                        "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['AE 2 Name'])}&number=${ae2Num}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=tab`
+                        "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(ae2ContactName)}&number=${ae2Num}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=tab`
                     }
 
                     if (isMessageSent) {
@@ -597,7 +595,7 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
             if (isNaValueFoundHelper(x['TL Name']) && x['TL Mobile No']) {
                 const tlNumbers = numbersHelper(x['TL Mobile No']);
                 
-                for (const tlNum of tlNumbers) {
+                for (const { name: tlContactName, number: tlNum } of contactsHelper(x['TL Name'], x['TL Mobile No'])) {
                     let messageBodyTL = `Hi ! Tablet is not working at the following store\nStore Name: ${x['Store Name']}\nDhanush ID: ${x['Dhanush Id']}\nStore Number: ${x['Store Number']}`;
                     // console.log(`${tlNum}`, "\n")
                     // console.log(messageBodyTL)
@@ -607,7 +605,7 @@ West  : ${zone.W.active} (Active) / ${zone.W.inactive} (Inactive)`;
                         "storeName": x['Store Name'],
                         "dhanushId": x['Dhanush Id'] ? x['Dhanush Id'] : 'NA',
                         "storeNum": x['Store Number'],
-                        "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(x['TL Name'])}&number=${tlNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=tab`
+                        "buttonUrl": `complaint.html?storename=${spaceCheckerHelper(x['Store Name'])}&name=${spaceCheckerHelper(tlContactName)}&number=${tlNum}&dhanushid=${x['Dhanush Id']}&branch=${x['Branch']}&deviceid=${x['Device ID']}&type=tab`
                     }
 
                     if (isMessageSent) {
